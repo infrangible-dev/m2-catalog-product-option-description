@@ -1,118 +1,100 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
 define([
     'jquery',
-    'domReady',
-    'dropdownDialog'
-], function ($, domReady) {
+    'priceUtils'
+], function ($, priceUtils) {
     'use strict';
 
-    const globalOptions = {
-        descriptions: {}
-    };
+    /**
+     * The short descriptions of an option and its values.
+     *
+     * @typedef {Object} OptionDescriptions
+     * @property {String} [description]
+     * @property {Object.<String, String>} [values]
+     */
 
     $.widget('mage.productOptionsDescription', {
-        options: globalOptions,
-
-        _create: function createProductOptionsDescription() {
+        options: {
+            descriptions: {},
+            optionSelector: '.product-custom-option[name]',
+            titleSelector: '.field > .label, .field > fieldset > .legend'
         },
 
-        _init: function initProductOptionsDescription() {
-            const self = this;
-
-            domReady(function() {
-                if (self.options.descriptions.description) {
-                    const description = $('<div>', {class: 'product-options-description'});
-                    description.html(self.options.descriptions.description);
-
-                    $('#product-options-wrapper').prepend(description);
-                }
-
-                if (self.options.descriptions.options) {
-                    $.each(self.options.descriptions.options, function(optionId, optionData) {
-                        if (optionData.description) {
-                            self.updateOptionDescription(optionId, optionData.description);
-                        }
-                    });
-                }
-
-                $('#product_addtocart_form .product-custom-option').on('change', function(event) {
-                    const option = $(event.target);
-                    const optionWrapper = option.closest('div[data-option-id]');
-
-                    const optionId = optionWrapper.data('option-id');
-
-                    if (optionId && self.options.descriptions.options && self.options.descriptions.options[optionId]) {
-                        const optionData = self.options.descriptions.options[optionId];
-
-                        if (optionData && optionData.values) {
-                            // @todo: support multiselect and multiple checked checkboxes
-                            const nodeName = option.prop('nodeName');
-                            let optionValue = null;
-                            if (nodeName === 'SELECT') {
-                                optionValue = option.val();
-                            } else if (nodeName === 'INPUT') {
-                                const type = option.attr('type');
-                                if (type === 'radio') {
-                                    if (option.is(':checked')) {
-                                        optionValue = option.val();
-                                    }
-                                } else if (type === 'checkbox') {
-                                    if (option.is(':checked')) {
-                                        optionValue = option.val();
-                                    }
-                                }
-                            }
-
-                            if (optionValue && optionData.values[optionValue]) {
-                                const optionValueData = optionData.values[optionValue];
-
-                                if (optionValueData.description) {
-                                    self.updateOptionDescription(optionId, optionValueData.description);
-                                }
-                            } else if (optionData.description) {
-                                self.updateOptionDescription(optionId, optionData.description);
-                            } else {
-                                self.removeOptionDescription(optionId);
-                            }
-                        }
-                    }
-                });
+        /**
+         * Shows the descriptions, and updates them after each change of an option.
+         *
+         * @private
+         */
+        _create: function () {
+            this.element.on('change', this.options.optionSelector, (event) => {
+                this._render(priceUtils.findOptionId(event.target));
             });
+
+            Object.keys(this.options.descriptions).forEach(this._render.bind(this));
         },
 
-        updateOptionDescription: function updateOptionDescription(optionId, description) {
-            this.removeOptionDescription(optionId);
+        /**
+         * Shows the descriptions of the selected values of an option, or else the one of the option.
+         *
+         * @param {String} optionId
+         * @private
+         */
+        _render: function (optionId) {
+            const wrapper = this.element.find('[data-option-id="' + optionId + '"]');
 
-            const shortDescription = $('<div>', {class: 'product-option-short-description'});
-            shortDescription.html(description);
+            wrapper.find('.product-option-short-description').remove();
 
-            let label = $('div[data-option-id="' + optionId + '"] > div.field > label.label');
-            if (label.length === 0) {
-                label = $('div[data-option-id="' + optionId + '"] > div.field > fieldset.fieldset-product-options-inner legend.legend');
-            }
-
-            if (label.length > 0) {
-                label.after(shortDescription);
-            }
+            wrapper.find(this.options.titleSelector).first().after(
+                this._getDescriptions(optionId, this._getSelectedValues(wrapper)).map(
+                    (description) => $('<div>', { class: 'product-option-short-description', html: description })
+                )
+            );
         },
 
-        removeOptionDescription: function removeOptionDescription(optionId) {
-            let label = $('div[data-option-id="' + optionId + '"] > div.field > label.label');
-            if (label.length === 0) {
-                label = $('div[data-option-id="' + optionId + '"] > div.field > fieldset.fieldset-product-options-inner legend.legend');
-            }
+        /**
+         * Returns the descriptions to show.
+         *
+         * @param {String} optionId
+         * @param {String[]} values
+         *
+         * @return {String[]}
+         * @private
+         */
+        _getDescriptions: function (optionId, values) {
+            const config = this._getOptionConfig(optionId),
+                descriptions = values.map((value) => (config.values || {})[value]).filter(Boolean);
 
-            if (label.length > 0) {
-                const previousDescription = label.parent().find('.product-option-short-description');
-                if (previousDescription.length > 0) {
-                    previousDescription.remove();
-                }
-            }
+            return descriptions.length === 0 && config.description ? [config.description] : descriptions;
+        },
+
+        /**
+         * Returns the short descriptions of an option and its values.
+         *
+         * @param {String} optionId
+         *
+         * @return {OptionDescriptions}
+         * @private
+         */
+        _getOptionConfig: function (optionId) {
+            return this.options.descriptions[optionId] || {};
+        },
+
+        /**
+         * Returns the IDs of the selected values of an option.
+         *
+         * @param {jQuery} wrapper
+         *
+         * @return {String[]}
+         * @private
+         */
+        _getSelectedValues: function (wrapper) {
+            return wrapper.find('select, :radio:checked, :checkbox:checked').filter(this.options.optionSelector).get()
+                .flatMap((field) => $(field).val());
         }
     });
 

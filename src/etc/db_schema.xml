@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="catalog_product_option_short_desc" resource="default" engine="innodb" comment="Short Descriptions of Product Options">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="option_id" unsigned="true" nullable="false" identity="false" comment="Option ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" identity="false" comment="Store ID"/>
+        <column xsi:type="text" name="short_description" nullable="true" comment="Short Description"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="CATALOG_PRODUCT_OPTION_SHORT_DESC_OPTION_ID_STORE_ID">
+            <column name="option_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CAT_PRD_OPT_SHORT_DESC_OPT_ID_CAT_PRD_OPT_OPT_ID" table="catalog_product_option_short_desc" column="option_id" referenceTable="catalog_product_option" referenceColumn="option_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_SHORT_DESC_STORE_ID_STORE_STORE_ID" table="catalog_product_option_short_desc" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="CATALOG_PRODUCT_OPTION_SHORT_DESC_STORE_ID" indexType="btree">
+            <column name="store_id"/>
+        </index>
+    </table>
+    <table name="catalog_product_option_type_short_desc" resource="default" engine="innodb" comment="Short Descriptions of Product Option Values">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="option_type_id" unsigned="true" nullable="false" identity="false" comment="Option Value ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" identity="false" comment="Store ID"/>
+        <column xsi:type="text" name="short_description" nullable="true" comment="Short Description"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="CATALOG_PRODUCT_OPTION_TYPE_SHORT_DESC_OPTION_TYPE_ID_STORE_ID">
+            <column name="option_type_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="FK_2A038770B77072845D9563176EC5D0B4" table="catalog_product_option_type_short_desc" column="option_type_id" referenceTable="catalog_product_option_type_value" referenceColumn="option_type_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_TYPE_SHORT_DESC_STORE_ID_STORE_STORE_ID" table="catalog_product_option_type_short_desc" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="CATALOG_PRODUCT_OPTION_TYPE_SHORT_DESC_STORE_ID" indexType="btree">
+            <column name="store_id"/>
+        </index>
+    </table>
+</schema>
