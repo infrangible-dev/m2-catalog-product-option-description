@@ -25,6 +25,12 @@ empty text in a store view hides the default text there.
 
 There are no settings.
 
+## Hyvä
+
+For stores with a Hyvä theme, install
+[Infrangible Catalog Product Option Description Hyvä](https://www.infrangible.dev/modules/catalog-product-option-description-hyva)
+(`infrangible/m2-catalog-product-option-description-hyva`) as well.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
